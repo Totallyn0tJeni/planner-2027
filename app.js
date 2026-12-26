@@ -8,7 +8,7 @@ function go(tab,keep){U.tab=tab;U.more=false;U.arm=null;try{sessionStorage.setIt
 // ----- the room -----
 let roomState='idle';const LOOK0={skin:'#c0845a',hair:'#1f1616',outfit:'#c9b2f0',style:'long',wear:'knit'};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error(src));document.head.append(s)});
-let three;const need3=()=>three||=(async()=>{if(!window.THREE)await script('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js');await script('me.js');await script('hair.js');await script('looks.js');await script('room.js')})().catch(e=>{three=null;throw e});
+let three;const need3=()=>three||=(async()=>{if(!window.THREE)await script('three.min.js');await script('me.js');await script('hair.js');await script('looks.js');await script('room.js')})().catch(e=>{three=null;throw e});
 async function mountRoom(){const h=$('#room');if(!h)return;h.insertAdjacentHTML('beforeend',`<button type="button" class="icb" id="zoom" data-a="zoom" aria-label="Look closer" title="Look closer">${ic('zoom')}</button>`);
  try{await need3();if(!Room.ready&&roomState!='on'){Room.init({look:S.me.look||{...LOOK0,...LOOKS0()},onPick:pick,info:roomInfo()});roomState='on'}const n=$('#room');if(n){Room.mount(n);$('#roomwait')?.remove()}desk();}catch(e){const w=$('#roomwait');if(w)w.innerHTML='The 3D room could not open here. Everything else works.';console.warn(e)}}
 const pick=k=>{if(k=='jars')go('money');else if(k=='look')hello();else openBar(k)};
