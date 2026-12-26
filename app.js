@@ -1,7 +1,7 @@
 // Actions, sheets, dragging, quick add, the opening chooser and start-up.
 // ----- render -----
 let pend=false;const typing=()=>{const a=document.activeElement;return a&&a.matches?.('#view input,#view textarea,#view select')};
-function render(remote){if(remote&&typing()){pend=true;return}pend=false;const a=document.activeElement,fid=a&&$('#view').contains(a)?a.id:'';document.documentElement.dataset.t=THEMES[S.set.theme]?S.set.theme:'lilac';
+function render(remote){if(remote&&typing()){pend=true;return}pend=false;const a=document.activeElement,fid=a&&$('#view').contains(a)?a.id:'';document.documentElement.dataset.t=THEMES[S.set.theme]?S.set.theme:'lilac';tint();
  vShell();const rc=$('#room canvas');$('#view').innerHTML=VIEWS[U.tab]();if(U.tab=='today')mountRoom();if(U.tab=='journal')drawPad();if(U.tab=='focus')mountSky();paintFlight();paintSaved();hydrate();$$('textarea').forEach(grow);if(fid&&!remote)document.getElementById(fid)?.focus({preventScroll:true});roomSync()}
 const grow=t=>{if(t.id=='note'||CSS.supports('field-sizing','content'))return;t.style.height='auto';t.style.height=t.scrollHeight+4+'px'};
 function go(tab,keep){U.tab=tab;U.more=false;U.arm=null;try{sessionStorage.setItem('ptab',tab)}catch(e){}closeSheet();render();if(!keep)scrollTo(0,0)}
