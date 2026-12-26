@@ -230,3 +230,5 @@ html[data-t=night][data-k],[data-t=night] [data-k]{--acc:color-mix(in oklab,var(
 .plan.done .pn{display:inline-block;width:100%;text-decoration:none}
 .mk{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right;line-height:1.25}.mk b{font-size:25px;line-height:1.05}.mk small{font-size:13px;color:var(--mute);white-space:nowrap}
 .plan .pn:empty{display:none}
+.cfq{display:block;max-width:340px}.cfq input{width:100%;margin-top:8px}
+#cfc{margin-top:8px}@media(max-width:700px){.cfp .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:2px 20px;scrollbar-width:none}.cfp .chips::-webkit-scrollbar{display:none}.cfp .chip{flex:none}}
