@@ -226,3 +226,7 @@ html[data-t=night][data-k],[data-t=night] [data-k]{--acc:color-mix(in oklab,var(
 @media(max-width:820px){.hero .foot{grid-template-columns:minmax(0,1fr) auto}.hero .who2{display:contents}.hero h1{grid-column:1/-1;font-size:clamp(50px,16vw,72px)}.hero h1.long{font-size:clamp(42px,12.4vw,60px)}.hero .who2 p{margin-top:0!important;font-size:15px!important}.hero .count{font-size:68px}.hero .btn{padding:8px 14px;font-size:14px}}
 .tn b{flex:none}.art~.foot h1,.art~.tm{text-shadow:0 2px 30px #120a24,0 0 12px #120a2466}.hero .art+.shade,.duo .art+.shade{background:linear-gradient(180deg,#120a2277 0,#120a2200 30%,#120a2288 62%,#120a24d9 100%)}
 .cfp{margin:-8px 0 30px;gap:18px}.cfp .chips{margin-top:8px}
+.bonus{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}.bonus input{width:20px;height:20px;accent-color:var(--fill)}
+.plan.done .pn{display:inline-block;width:100%;text-decoration:none}
+.mk{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right;line-height:1.25}.mk b{font-size:25px;line-height:1.05}.mk small{font-size:13px;color:var(--mute);white-space:nowrap}
+.plan .pn:empty{display:none}
