@@ -1,16 +1,17 @@
+let roomFail=false;
 // Actions, sheets, dragging, quick add, the opening chooser and start-up.
 // ----- render -----
 let pend=false;const typing=()=>{const a=document.activeElement;return a&&a.matches?.('#view input,#view textarea,#view select')};
 function render(remote){if(remote&&typing()){pend=true;return}pend=false;const a=document.activeElement,fid=a&&$('#view').contains(a)?a.id:'';document.documentElement.dataset.t=THEMES[S.set.theme]?S.set.theme:'lilac';tint();
  vShell();const rc=$('#room canvas');$('#view').innerHTML=VIEWS[U.tab]();if(U.tab=='today')mountRoom();if(U.tab=='journal')drawPad();if(U.tab=='focus')mountSky();paintFlight();paintSaved();hydrate();$$('textarea').forEach(grow);if(fid&&!remote)document.getElementById(fid)?.focus({preventScroll:true});roomSync()}
 const grow=t=>{if(t.id=='note'||CSS.supports('field-sizing','content'))return;t.style.height='auto';t.style.height=t.scrollHeight+4+'px'};
-function go(tab,keep){U.tab=tab;if(tab!='today')U.peek=false;U.more=false;U.arm=null;try{sessionStorage.setItem('ptab',tab)}catch(e){}closeSheet();render();if(!keep)scrollTo(0,0)}
+function go(tab,keep){U.tab=tab;U.gr=false;if(tab!='today')U.peek=false;U.more=false;U.arm=null;try{sessionStorage.setItem('ptab',tab)}catch(e){}closeSheet();render();if(!keep)scrollTo(0,0)}
 // ----- the room -----
 let roomState='idle';const LOOK0={skin:'#c0845a',hair:'#1f1616',outfit:'#c9b2f0',style:'long',wear:'knit'};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error(src));document.head.append(s)});
 let three;const need3=()=>three||=(async()=>{if(!window.THREE)await script('three.min.js');await script('me.js');await script('hair.js');await script('looks.js');await script('style.js');await script('guy.js');await script('room.js')})().catch(e=>{three=null;throw e});
 async function mountRoom(){const h=$('#room');if(!h)return;if(U.peek)h.insertAdjacentHTML('beforeend',`<div class="peek"><span>This is the finished house</span>${btn('peekEnd','Back to mine')}</div>`);h.insertAdjacentHTML('beforeend',`<button type="button" class="icb" id="zoom" data-a="zoom" aria-label="Look closer" title="Look closer">${ic('zoom')}</button>`);
- try{await need3();if(!Room.ready&&roomState!='on'){Room.init({look:S.me.look||{...LOOK0,...LOOKS0()},onPick:pick,info:roomInfo()});roomState='on'}const n=$('#room');if(n){Room.mount(n);$('#roomwait')?.remove()}desk();}catch(e){const w=$('#roomwait');if(w)w.innerHTML='The 3D room could not open here. Everything else works.';console.warn(e)}}
+ try{await need3();if(!Room.ready&&roomState!='on'){Room.init({look:S.me.look||{...LOOK0,...LOOKS0()},onPick:pick,info:roomInfo()});roomState='on'}const n=$('#room');if(n){Room.mount(n);$('#roomwait')?.remove()}desk();}catch(e){roomFail=true;$('#room')?.classList.add('off');const w=$('#roomwait');if(w)w.innerHTML='Your room could not open on this device. Everything else works.';console.warn(e)}}
 const pick=k=>{if(k=='jars')go('money');else if(k=='tree')go('skills');else if(k=='look')hello();else openBar(k)};
 // the room only looks lived in after a few days without any tidying, never just because it is morning
 const untidy=()=>{const l=Object.keys(S.days).filter(d=>S.days[d].b?.home>0).sort().pop();return!!l&&diffD(l,ymd())>3};
@@ -47,8 +48,8 @@ const On={
  energy(x){act('Noted',()=>{(S.days[ymd()]||={}).e=+x})},
  lighten(){const t=ymd(),l=plansOn(t).filter(p=>!p.h&&!p.done&&p.kind=='plan');if(!l.length)return toast('Nothing to move. Every open plan today has a time.');act(`Moved ${plural(l.length,'plan')} to tomorrow`,()=>l.forEach(p=>movePlan(p.id,t,addD(t,1))))},
  wishDay(k){const t=ymd(),on=S.days[t]?.w?.[k];act(on?'Back on the list':'Lovely. 3 coins',()=>{const l=wishesToday().map(w=>w[0]),d=S.days[t]||={};d.wk=l;d.w||={};if(on)delete d.w[k];else{d.w[k]=1;bump(k,14)}coins(on?-3:3)});if(!on)play(STAT[k])},
- customise(){sheet('Customise <i>today</i>',`<p class="mute">Tick what else you want on this page.</p><ul>${Object.entries(EX).map(([k,n])=>`<li class="plan">${tick('ex',k,S.set.today[k],n)}<span class="tx">${n}</span></li>`).join('')}</ul>`)},
- ex(k,e){S.set.today[k]=!S.set.today[k];changed();e.setAttribute('aria-checked',S.set.today[k]);render()},
+ customise(){sheet('Customise <i>today</i>',`<p class="mute">Tick what else you want on this page.</p><ul>${Object.entries(EX).map(([k,n])=>`<li class="plan">${tick('ex',k,onEx(k),n)}<span class="tx">${n}</span></li>`).join('')}</ul>`)},
+ ex(k,e){S.set.today[k]=!onEx(k);changed();e.setAttribute('aria-checked',onEx(k));render()},
  ate(s){const t=ymd(),on=S.days[t]?.ate?.[s];act(on?'Back on the menu':'Enjoyed. Food is up',()=>{const d=S.days[t]||={};d.ate||={};if(on)delete d.ate[s];else{d.ate[s]=1;bump('food',s=='b'?30:42)}});if(!on)play('table',9)},
  quick(x){quick(x)},
  // meals
@@ -97,7 +98,7 @@ const On={
  step(x){const[d,s]=two(x),q=S.dreams.list.find(q=>q.id==d).steps.find(q=>q.id==s);act(q.done?'Back on the list':'One step closer. 10 coins',()=>{const q=S.dreams.list.find(q=>q.id==d).steps.find(q=>q.id==s);q.done=!q.done;coins(q.done?10:-10);if(q.plan&&S.plans[q.plan])S.plans[q.plan].done=q.done})},
  stepEdit(x){const[d,s]=two(x),q=S.dreams.list.find(q=>q.id==d).steps.find(q=>q.id==s);sheet('Small <i>step</i>',form('stepEdit',x,field('Step','t',q.t,'full required')+field('Day in my calendar','d',q.date||'','type="date"')+field('Time, if it has one','h',S.plans[q.plan]?.h||'','type="time"'),btn('stepDel','Delete',x)))},stepDel(x){const[d,s]=two(x);closeSheet();act('Step deleted',()=>{const q=S.dreams.list.find(q=>q.id==d),p=q.steps.find(q=>q.id==s);if(p.plan)delete S.plans[p.plan];q.steps=q.steps.filter(q=>q.id!=s)})},
  // people and skills
- skillNew(){sheet('New <i>skill</i>',form('skill','',field('A habit I want to grow','t','','full required')))},skillEdit(id){const s=S.skills.find(s=>s.id==id);sheet('Edit <i>skill</i>',form('skill',id,field('Name','t',s.name,'full required'),btn('skillDel','Delete',id)))},skillDel(id){closeSheet();act('Skill deleted',()=>{S.skills=S.skills.filter(s=>s.id!=id)})},
+ skillNew(){sheet('New <i>habit</i>',form('skill','',field('A habit I want to grow','t','','full required')))},skillEdit(id){const s=S.skills.find(s=>s.id==id);sheet('Edit <i>habit</i>',form('skill',id,field('Name','t',s.name,'full required'),btn('skillDel','Delete',id)))},skillDel(id){closeSheet();act('Habit deleted',()=>{S.skills=S.skills.filter(s=>s.id!=id)})},
  practise(id){const s=S.skills.find(s=>s.id==id),n=s.name.toLowerCase(),l=level(s.xp),k=/gym|run|walk|yoga|danc|garba|sport|swim|stretch|work ?out/.test(n)?['move',45,'mat']:/eat|cook|food|meal/.test(n)?['food',36,'table']:/water|drink/.test(n)?['water',20,'sink']:/sleep|rest/.test(n)?['energy',40,'bed']:/clean|tidy/.test(n)?['home',25,'sweep']:/stud|read|write|code|learn|homework/.test(n)?[null,0,'desk']:['fun',18,'sofa'];act(level((s.xp||0)+1)>l?`${s.name} reached level ${l+1}`:`${s.name}, done for today`,()=>{const s=S.skills.find(s=>s.id==id);s.xp=(s.xp||0)+1;s.last=ymd();(s.log||={})[ymd()]=1;if(k[0])bump(k[0],k[1]);else logDay()});play(k[2],10)},
  // books and notes
  bookNew(){bookSheet()},book(id){bookSheet(S.books.find(b=>b.id==id))},bookDel(id){closeSheet();act('Book removed',()=>{S.books=S.books.filter(b=>b.id!=id)})},bookStart(id){act('Happy reading',()=>{S.books.find(b=>b.id==id).state='now'});play('sofa',9)},bookDone(id){act('Finished. It joins the pile',()=>{const b=S.books.find(b=>b.id==id);b.state='done';b.at=ymd();if(b.pages)b.page=b.pages;bump('fun',20)});play('sofa',9)},
@@ -154,7 +155,7 @@ const Forms={...SForms,
  step(v,id){if(!v.t.trim())return;const q=parseQuick(v.t,'plan'),dated=/\b(today|tomorrow|(mon|tue|wed|thu|fri|sat|sun)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d)/i.test(v.t);act(dated?`Step added, and planned for ${near(q.d)}`:'Step added',()=>{const d=S.dreams.list.find(d=>d.id==id),s={id:uid(),t:dated?q.text:cap(v.t.trim()),done:false};d.steps.push(s);if(dated){s.date=q.d;s.plan=addPlan({t:s.t,d:q.d,h:q.h,step:[id,s.id]})}})},
  stepEdit(v,x){const[d,s]=two(x);closeSheet();act(v.d?`In your calendar, ${near(v.d)}`:'Step saved',()=>{const q=S.dreams.list.find(q=>q.id==d).steps.find(q=>q.id==s);q.t=v.t.trim();q.date=v.d||null;if(v.d){if(q.plan&&S.plans[q.plan])Object.assign(S.plans[q.plan],{t:q.t,d:v.d,h:v.h});else{q.plan=addPlan({t:q.t,d:v.d,h:v.h,step:[d,s]});S.plans[q.plan].done=q.done}}else if(q.plan){delete S.plans[q.plan];delete q.plan}})},
  
- skill(v,id){closeSheet();act('Skill saved',()=>{const s=S.skills.find(s=>s.id==id);s?s.name=v.t.trim():S.skills.push({id:uid(),name:cap(v.t.trim()),xp:0,last:null})})},
+ skill(v,id){closeSheet();act('Habit saved',()=>{const s=S.skills.find(s=>s.id==id);s?s.name=v.t.trim():S.skills.push({id:uid(),name:cap(v.t.trim()),xp:0,last:null})})},
  book(v,id){closeSheet();act('Book saved',()=>{const o={title:v.title.trim(),author:v.author.trim(),page:Math.round(num(v.page)),pages:Math.round(num(v.pages)),state:v.state},b=S.books.find(b=>b.id==id);if(o.state=='done')o.at=b?.at||ymd();b?Object.assign(b,o):S.books.push({id:uid(),...o})})},
  day(v,d){closeSheet();act(`${dayMid(d)} saved`,()=>{const r=S.days[d]||={};r.n=v.n.trim();r.b=Object.fromEntries(Object.keys(BARS).map(k=>[k,+v['b-'+k]]));if(d==ymd())for(const k in r.b)S.bars[k]={v:r.b[k],t:Date.now()}})},
  cycle(v){act('Logged',()=>{if(!S.cycle.starts.includes(v.d))S.cycle.starts.push(v.d)});On.cycle()},cycleLen(v){act('Saved',()=>{S.cycle.len=clamp(Math.round(num(v.v))||28,18,50)});On.cycle()},
