@@ -20,7 +20,13 @@ const LOOKS_G=[
  ['Library argyle',{wear:'knit',outfit:'#8fa6cf',accent:'#4a5f94',print:'argyle',detail:'plain',bottom:'#4a4058',bprint:'check',shoes:'#3a2530',eye:'square'}],
  ['Midnight kurta',{wear:'knit',outfit:'#23305c',accent:'#cfc2ff',print:'plain',detail:'kurta',bottom:'#f3ece2',bprint:'pleat',shoes:'#8a5a3e'}],
  ['Coffee run',{wear:'knit',outfit:'#8a5f44',accent:'#e9d3b8',print:'rib',detail:'plain',bottom:'#2c2730',bprint:'denim',shoes:'#3a2530',shoe:'boots',scarf:'soft',scarfC:'#e9d3b8'}],
- ['Plum evening',{wear:'knit',outfit:'#5b2f5f',accent:'#f1e4ea',print:'satin',detail:'blazer',bottom:'#241e2c',bprint:'pleat',shoes:'#1a161c'}]];
+ ['Plum evening',{wear:'knit',outfit:'#5b2f5f',accent:'#f1e4ea',print:'satin',detail:'blazer',bottom:'#241e2c',bprint:'pleat',shoes:'#1a161c'}],
+ ['Snow day',{wear:'knit',outfit:'#26345f',accent:'#ffffff',print:'zigzag',detail:'plain',bottom:'#4a4336',bprint:'pleat',shoes:'#6b3f2a',shoe:'boots',hat:'beanie',hatC:'#b8322f',scarf:'soft',scarfC:'#fff6ea',wrist:'mittens',wristC:'#b8322f'}],
+ ['Ball game',{wear:'tee',outfit:'#ffffff',accent:'#b8322f',print:'plain',detail:'plain',bottom:'#38456f',bprint:'denim',shoes:'#ffffff',shoe:'trainers',hat:'cap',hatC:'#b8322f',belt:'belt',beltC:'#7a4a2e',wrist:'watch',wristC:'#1f1820'}],
+ ['Ranch road',{wear:'knit',outfit:'#6f93c9',accent:'#ffffff',print:'plain',detail:'shirt',bottom:'#2c2740',bprint:'denim',shoes:'#7a4a2e',shoe:'boots',hat:'cowboy',hatC:'#7a4a2e',belt:'belt',beltC:'#7a4a2e'}],
+ ['Bandhani kurta',{wear:'knit',outfit:'#b8322f',accent:'#ffe9b8',print:'bandhani',detail:'kurta',bottom:'#fbf7f2',bprint:'satin',shoes:'#d9a441',scarf:'stole',scarfC:'#26345f'}],
+ ['Holiday clouds',{wear:'tee',outfit:'#9dbbf3',accent:'#ffffff',print:'clouds',detail:'collar',bottom:'#fbf7f2',bprint:'pleat',shoes:'#ffffff',shoe:'trainers',hat:'bucket',hatC:'#f6efe6',eye:'sun'}],
+ ['Cap and gown',{wear:'knit',outfit:'#ffffff',accent:'#ffffff',print:'plain',detail:'tie',scarfC:'#6b4a86',bottom:'#1f1b22',bprint:'pleat',shoes:'#1a161c',hat:'grad',hatC:'#2c2740',back:'cape',backC:'#2c2740'}]];
 LOOKS_G.forEach(x=>x[1]={...EXTRA0,...x[1]});
 const isGuy=l=>l?.build=='guy',looksFor=l=>isGuy(l)?LOOKS_G:LOOKS,hairsFor=l=>isGuy(l)?HAIRS_G:HAIRS;
 // how much wider the body is at each height, so that chains and scarves still rest on it

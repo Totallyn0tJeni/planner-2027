@@ -47,10 +47,13 @@ function savedText(){const t=Save.at?new Date(Save.at).toLocaleTimeString('en-CA
  return{opening:'Opening…',saving:'Saving…',saved:t?`Saved ${day}${t}`:'Nothing to save yet',local:t?`Saved here ${day}${t}`:'Saving on this device',off:'Offline, kept on this device',full:'Storage is full, back up now',fail:'Not saved, trying again'}[Save.state]}
 const paintSaved=()=>$$('.saved').forEach(e=>{e.textContent=savedText();e.dataset.s=Save.state});
 function changed(){const ok=localSave();if(!Save.db&&Save.ready){Save.at=Date.now();Save.state=ok?'local':'fail';localSave();paintSaved();return}if(!Save.ready){paintSaved();return}Save.state='saving';paintSaved();clearTimeout(Save.timer);Save.timer=setTimeout(push,600)}
+// a save that never answers must not block every later one
+const soon=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'no_answer'}),12000))]);
+function saveNote(){let n=$('#unsaved');const on=(Save.miss||0)>=2;if(!on){n?.remove();return}if(!n){n=document.createElement('div');n.id='unsaved';n.setAttribute('role','status');document.body.append(n)}n.innerHTML=`<span>Your latest changes are not saved to your account yet. Keep this page open.<small>Reason: ${esc(Save.why)}</small></span><button type="button">Save now</button>`;n.querySelector('button').onclick=()=>{Save.busy=false;push()}}
 async function push(){if(!Save.db||!Save.ready||Save.busy)return;clearTimeout(Save.timer);Save.busy=true;let err=null;const cur=split(S);
- for(const k in cur){if(same(cur[k],Save.base[k]))continue;const v=clone(cur[k]);try{await Save.db.doc(`data/users/${Save.uid}/${k}`).set({v,t:Date.now()});Save.base[k]=v}catch(e){err=e;if(['quota_exceeded','revoked','not_granted'].includes(e?.code))break}}
+ for(const k in cur){if(same(cur[k],Save.base[k]))continue;const v=clone(cur[k]);try{await soon(Save.db.doc(`data/users/${Save.uid}/${k}`).set({v,t:Date.now()}));Save.base[k]=v}catch(e){err=e;if(['quota_exceeded','revoked','not_granted'].includes(e?.code))break}}
  Save.busy=false;const now=split(S),left=Object.keys(now).some(k=>!same(now[k],Save.base[k]));
- if(err){Save.state=err.code=='quota_exceeded'?'full':navigator.onLine===false?'off':'fail';Save.timer=setTimeout(push,15000)}else if(left)Save.timer=setTimeout(push,300);else{Save.at=Date.now();Save.state='saved'}localSave();paintSaved()}
+ Save.miss=err?(Save.miss||0)+1:0;Save.why=err?String(err.code||err.message||'unknown').replace(/_/g,' ').slice(0,80):'';saveNote();if(err){Save.state=err.code=='quota_exceeded'?'full':navigator.onLine===false?'off':'fail';Save.timer=setTimeout(push,15000)}else if(left)Save.timer=setTimeout(push,300);else{Save.at=Date.now();Save.state='saved'}localSave();paintSaved()}
 let finds={};
 function pull(docs){let hit=false;const cur=split(S);for(const d of docs){if(!d.exists||d.metadata?.hasPendingWrites)continue;const k=d.id;if(/^f-/.test(k)){const x=d.data();x?.title&&!x.removed&&(finds[k]=x);continue}const v=clone(d.data()?.v);if(v===undefined||!(k in cur)||same(v,Save.base[k]))continue;const m=merge3(Save.base[k],cur[k],v);if(!same(m,cur[k])){cur[k]=m;hit=true}Save.base[k]=v;Save.at=Math.max(Save.at||0,d.data().t||0)}if(hit)S=join(cur);for(const id in finds)if(!S.opps.some(o=>o.id==id)){const x=finds[id];S.opps.push({id,t:String(x.title),note:String(x.note||'').replace(/^New find\.\s*/,''),url:String(x.url||''),st:x.status??4,pri:x.pri||2,from:x.from||null,to:x.to||x.from||null,due:x.due||null,gone:null});hit=true}finds={};return hit}
 async function connect(onData){const C=window.claude;if(!C?.use){Save.downloads={async save(f){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.data],{type:'application/json'}));a.download=f.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}};Save.ready=true;Save.state='local';onData(false);return}
@@ -62,7 +65,7 @@ async function connect(onData){const C=window.claude;if(!C?.use){Save.downloads=
 addEventListener('visibilitychange',()=>{if(document.hidden&&Save.db)push()});addEventListener('online',()=>push());
 // ----- one action = one message + one undo -----
 function act(msg,fn,quiet){const before=clone(S);const r=fn();if(r===false)return;const after=clone(S);changed();render();if(msg&&!quiet)toast(msg,()=>{S=join(split(merge3(after,before,S)));changed();render()});return r}
-let toastT;function toast(msg,undo){const t=$('#toast');clearTimeout(toastT);t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button" id="undo">Undo</button>':''}`;t.classList.add('on');if(undo)$('#undo').onclick=()=>{undo();toast('Undone')};toastT=setTimeout(()=>t.classList.remove('on'),undo?7000:3200)}
+let toastT;function toast(msg,undo){const t=$('#toast');clearTimeout(toastT);t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button" id="undo">Undo</button>':''}`;t.classList.add('on');if(undo)$('#undo').onclick=()=>{undo();toast('Undone');if(typeof redress=='function')redress()};toastT=setTimeout(()=>t.classList.remove('on'),undo?7000:3200)}
 // ----- photos -----
 const Pic={urls:{},idb:null,open(){return this.idb||=new Promise((ok,no)=>{const r=indexedDB.open('planner27',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
  async put(k,b){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(b,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})},
@@ -79,11 +82,12 @@ async function takePhotos(files){const l=[...files].filter(f=>f.type.startsWith(
 function pickFiles(cb,many=true){const i=$('#files');i.multiple=many;i.value='';i.onchange=()=>i.files.length&&cb([...i.files]);i.click()}
 // ----- bars -----
 function awake(a,b){const w=S.set.wake,s=S.set.sleep;let h=0,t=new Date(a);if(b-a>14*864e5)return 999;while(t<b){const n=new Date(t);n.setMinutes(0,0,0);n.setHours(n.getHours()+1);const e=Math.min(n,b),H=t.getHours();if(w<s?H>=w&&H<s:H>=w||H<s)h+=(e-t)/36e5;t=new Date(e)}return h}
-const START=70;
-const bar=k=>{const b=S.bars[k];return b?Math.round(Math.max(20,b.v-BARS[k][1]*awake(b.t,Date.now()))):START};
+// every bar starts empty at midnight, fills with what you log and drops slowly while you are awake; what it reached goes in that day's log
+const START=0;
+const bar=k=>{const b=S.bars[k];return b&&ymd(new Date(b.t))==ymd()?Math.round(Math.max(0,b.v-BARS[k][1]*awake(b.t,Date.now()))):START};
 const lowest=(n=4)=>Object.keys(BARS).sort((a,b)=>bar(a)-bar(b)).slice(0,n);
 const asleepNow=()=>{const h=new Date().getHours(),w=S.set.wake,s=S.set.sleep;return w<s?h<w||h>=s:h>=s&&h<w};
-function bump(k,n){S.bars[k]={v:clamp(bar(k)+n,20,100),t:Date.now()};logDay()}
+function bump(k,n){S.bars[k]={v:clamp(bar(k)+n,0,100),t:Date.now()};logDay()}
 function logDay(){const d=S.days[ymd()]||={};d.b=Object.fromEntries(Object.keys(BARS).map(k=>[k,bar(k)]))}
 const mood=()=>S.days[ymd()]?.m||0,MOOD=[0,12,34,55,72,92];
 const coins=n=>S.place.coins=Math.max(0,S.place.coins+n);
